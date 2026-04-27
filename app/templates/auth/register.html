@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <svg width="40" height="40" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#3B82F6"/>
+        <path d="M8 10h16M8 16h10M8 22h12" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <h1>Create your account</h1>
+      <p>Start accepting bookings in minutes</p>
+    </div>
+    <form method="post" action="{{ url_for('auth.register') }}" class="auth-form" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-input", placeholder="Jane Smith") }}
+        {% for e in form.name.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-input", placeholder="you@example.com") }}
+        {% for e in form.email.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.service_name.label(class="form-label") }}
+        {{ form.service_name(class="form-input", placeholder="e.g. Life Coaching, Consulting") }}
+        {% for e in form.service_name.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-input", placeholder="Min. 8 characters") }}
+        {% for e in form.password.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.confirm.label(class="form-label") }}
+        {{ form.confirm(class="form-input", placeholder="Repeat password") }}
+        {% for e in form.confirm.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary w-full btn-lg">Create Account</button>
+    </form>
+    <p class="auth-footer">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="link">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

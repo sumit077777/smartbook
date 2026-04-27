@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartBook — Code Review Graph</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;padding:24px}
+    h1{font-size:1.4rem;font-weight:700;color:#f8fafc}
+    .subtitle{font-size:.82rem;color:#64748b;margin-bottom:24px;margin-top:4px}
+    .tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+    .tab{padding:6px 16px;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:600;
+         background:#1e293b;color:#94a3b8;border:1px solid #334155;transition:all .15s}
+    .tab:hover{background:#273449;color:#e2e8f0}
+    .tab.active{background:#3b82f6;color:#fff;border-color:#3b82f6}
+    .panel{display:none}.panel.active{display:block}
+    .card{background:#1e293b;border-radius:12px;border:1px solid #334155;padding:20px;margin-bottom:18px}
+    .card h2{font-size:.95rem;font-weight:600;color:#f1f5f9;margin-bottom:4px}
+    .card p{font-size:.76rem;color:#64748b;margin-bottom:14px}
+    .mermaid{background:#0f172a;border-radius:8px;padding:16px;overflow-x:auto}
+    .issue{background:#1e293b;border-radius:10px;border-left:4px solid #64748b;padding:14px 16px;margin-bottom:10px}
+    .issue.fixed{border-left-color:#22c55e}
+    .issue.high{border-left-color:#ef4444}
+    .issue.medium{border-left-color:#f59e0b}
+    .issue.low{border-left-color:#3b82f6}
+    .issue-header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+    .badge{font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:4px;text-transform:uppercase}
+    .badge.fixed{background:#14532d;color:#86efac}
+    .badge.high{background:#7f1d1d;color:#fca5a5}
+    .badge.medium{background:#78350f;color:#fcd34d}
+    .badge.low{background:#1e3a5f;color:#93c5fd}
+    .issue h3{font-size:.86rem;font-weight:600;color:#f1f5f9}
+    .issue p{font-size:.79rem;color:#94a3b8;line-height:1.6;margin-top:4px}
+    .issue code{background:#0f172a;padding:1px 6px;border-radius:4px;font-size:.77rem;color:#7dd3fc}
+    .changelog-item{background:#1e293b;border-radius:8px;padding:12px 16px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+    .cl-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0}
+    .cl-new{background:#14532d;color:#86efac}
+    .cl-mod{background:#1e3a5f;color:#93c5fd}
+    .cl-fix{background:#78350f;color:#fcd34d}
+    .cl-body h3{font-size:.85rem;font-weight:600;color:#f1f5f9;margin-bottom:2px}
+    .cl-body p{font-size:.77rem;color:#94a3b8;line-height:1.5}
+    code.path{font-size:.75rem;color:#a78bfa}
+  </style>
+</head>
+<body>
+
+<h1>SmartBook — Code Review Graph <span style="font-size:.8rem;font-weight:400;color:#7c3aed;background:#2e1065;padding:2px 10px;border-radius:12px;margin-left:8px;">v3</span></h1>
+<p class="subtitle">v3 — availability window system · async booking · Zoom retry · invoice number fix · dev Celery eager mode &nbsp;·&nbsp; 2026-04-11</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="show('arch',this)">Architecture</div>
+  <div class="tab" onclick="show('models',this)">Data Model</div>
+  <div class="tab" onclick="show('flows',this)">Key Flows</div>
+  <div class="tab" onclick="show('deps',this)">Import Graph</div>
+  <div class="tab" onclick="show('access',this)">Access Control</div>
+  <div class="tab" onclick="show('changelog',this)">What Changed</div>
+  <div class="tab" onclick="show('issues',this)">Open Issues</div>
+</div>
+
+<!-- ══ ARCHITECTURE ══════════════════════════════════════════════════════════ -->
+<div id="arch" class="panel active">
+<div class="card">
+  <h2>System Architecture</h2>
+  <p>All layers, blueprints, services, and external integrations.</p>
+  <div class="mermaid">
+graph TB
+    subgraph Entry["Entry Points"]
+        run["run.py"]
+        worker["celery_worker.py"]
+        cli["flask create-admin\n(CLI command)"]
+    end
+
+    subgraph Config["config.py"]
+        cfg["Development · Production · Testing"]
+    end
+
+    subgraph Factory["app/__init__.py · create_app()"]
+        fac["Flask factory · Extensions · Blueprints · CLI · Error handlers"]
+    end
+
+    subgraph Ext["Flask Extensions"]
+        SQLAlchemy["SQLAlchemy (db)"]
+        LoginMgr["Flask-Login"]
+        FlaskMail["Flask-Mail"]
+        CSRF["Flask-WTF CSRF"]
+        Migrate["Flask-Migrate"]
+        Celery["Celery + Redis"]
+    end
+
+    subgraph Blueprints["Blueprints (app/routes/)"]
+        main_bp["main_bp  GET /"]
+        auth_bp["auth_bp  /auth\nlogin · change-password · logout"]
+        booking_bp["booking_bp  /book\nbook · confirm · detail · cancel"]
+        dashboard_bp["dashboard_bp  /dashboard\nslots · bookings · invoices\ncalendar · settings · zoom"]
+        api_bp["api_bp  /api\nslots · booking · notifications\ncalendar-events"]
+        invoice_bp["invoice_bp\n/invoice/:id/pdf"]
+        admin_bp["admin_bp  /admin\noverview · hosts CRUD\nbookings · invoices · profile"]
+    end
+
+    subgraph Services["app/services/"]
+        booking_svc["booking_service.py\nexecute_booking()"]
+        zoom_svc["zoom_service.py\nOAuth · token-refresh\ncreate_zoom_meeting()\n4xx early-exit · full error logging"]
+        invoice_svc["invoice_service.py\ncreate_invoice()\ngenerate_invoice_pdf()"]
+        email_svc["email_service.py\nfinalize_booking_task (Zoom+PDF+email)\n@celery.task ×4\nconfirmation · cancellation · reminder"]
+    end
+
+    subgraph Models["app/models/"]
+        User; Slot; Booking; Invoice; EmailLog; Notification
+    end
+
+    subgraph External["External Systems"]
+        ZoomAPI["Zoom REST API"]
+        SMTP["SMTP Server"]
+        Redis["Redis (Celery broker)"]
+        DB["SQLite / PostgreSQL"]
+        RL["ReportLab (PDF)"]
+        FS["Filesystem\n(uploads/ invoices/)"]
+    end
+
+    run --> Factory
+    cli --> Factory
+    worker --> Celery
+    Config --> Factory
+    Factory --> Ext
+    Factory --> Blueprints
+
+    Blueprints --> Services
+    Blueprints --> Models
+    Services --> Models
+
+    SQLAlchemy --> DB
+    Celery --> Redis
+    zoom_svc --> ZoomAPI
+    email_svc --> SMTP
+    email_svc --> Redis
+    invoice_svc --> RL
+    invoice_svc --> FS
+    dashboard_bp --> FS
+
+    style Entry fill:#1e3a5f,stroke:#3b82f6,color:#bfdbfe
+    style Config fill:#1e3a5f,stroke:#3b82f6,color:#bfdbfe
+    style Factory fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style Ext fill:#14532d,stroke:#16a34a,color:#bbf7d0
+    style Blueprints fill:#312e81,stroke:#6366f1,color:#c7d2fe
+    style Services fill:#7c2d12,stroke:#ea580c,color:#fed7aa
+    style Models fill:#4a1d96,stroke:#9333ea,color:#e9d5ff
+    style External fill:#1a1a2e,stroke:#374151,color:#9ca3af
+  </div>
+</div>
+</div>
+
+<!-- ══ DATA MODEL ═════════════════════════════════════════════════════════════ -->
+<div id="models" class="panel">
+<div class="card">
+  <h2>Database Schema &amp; Relationships</h2>
+  <p>All 6 models with FK relationships and key columns. <code>must_change_password</code> added in v2. Slot datetimes corrected to naive UTC in v2; invoice_number sequence changed to booking_id-based in v3.</p>
+  <div class="mermaid">
+erDiagram
+    USER {
+        int id PK
+        string name
+        string email UK
+        string password_hash
+        string role "host | admin"
+        string timezone
+        text bio
+        string service_name
+        numeric service_price
+        int service_duration
+        string invoice_prefix
+        int max_bookings_per_day
+        int buffer_minutes
+        string brand_color
+        string logo_url
+        text email_footer
+        text zoom_access_token
+        text zoom_refresh_token
+        datetime zoom_token_expiry
+        string zoom_user_id
+        bool is_active
+        bool must_change_password "NEW v2"
+        datetime created_at
+        datetime updated_at
+    }
+    SLOT {
+        int id PK
+        int host_id FK
+        datetime start_time "naive UTC"
+        datetime end_time "naive UTC"
+        bool is_recurring
+        string recurrence_type "daily|weekly"
+        datetime recurrence_end
+        string status "available|booked|blocked|locked"
+        datetime locked_until "5-min checkout lock"
+        datetime created_at
+    }
+    BOOKING {
+        int id PK
+        int slot_id FK
+        int host_id FK
+        string customer_name
+        string customer_email
+        string customer_phone
+        text notes
+        string status "confirmed|cancelled|completed"
+        string zoom_link
+        string zoom_meeting_id
+        string zoom_password
+        string magic_token UK "token-based auth"
+        datetime created_at
+        datetime cancelled_at
+        text cancel_reason
+    }
+    INVOICE {
+        int id PK
+        int booking_id FK UK
+        string invoice_number UK
+        numeric amount
+        numeric tax_rate
+        numeric tax_amount
+        numeric total
+        string currency
+        text service_description
+        string pdf_path
+        string status "generated|sent|viewed|paid"
+        datetime issued_at
+        datetime due_date "issued_at + 30d"
+        datetime paid_at
+    }
+    EMAIL_LOG {
+        int id PK
+        int booking_id FK
+        string recipient
+        string email_type "confirmation|reminder|cancellation"
+        string status "pending|sent|failed|bounced"
+        int attempts
+        datetime sent_at
+        text error_msg
+    }
+    NOTIFICATION {
+        int id PK
+        int user_id FK
+        int booking_id FK
+        text message
+        string type "info|success|warning|error"
+        bool is_read
+        datetime created_at
+    }
+
+    USER ||--o{ SLOT : "host_id"
+    USER ||--o{ BOOKING : "host_id"
+    USER ||--o{ NOTIFICATION : "user_id"
+    SLOT ||--o{ BOOKING : "slot_id"
+    BOOKING ||--|| INVOICE : "booking_id"
+    BOOKING ||--o{ EMAIL_LOG : "booking_id"
+    BOOKING ||--o{ NOTIFICATION : "booking_id"
+  </div>
+</div>
+</div>
+
+<!-- ══ KEY FLOWS ══════════════════════════════════════════════════════════════ -->
+<div id="flows" class="panel">
+<div class="card">
+  <h2>Admin Creates a Host (new in v2)</h2>
+  <p>The only way a host account comes into existence.</p>
+  <div class="mermaid">
+sequenceDiagram
+    actor Admin
+    participant admin_bp
+    participant User as User model
+    participant db as PostgreSQL
+    participant session as Flask session
+
+    Admin->>admin_bp: GET /admin/hosts/new
+    admin_bp-->>Admin: create_host.html (HostCreateForm)
+
+    Admin->>admin_bp: POST name · email · service · temp_password
+    admin_bp->>db: Check email uniqueness
+    admin_bp->>User: Create(role='host', must_change_password=True)
+    admin_bp->>User: set_password(temp_password)
+    admin_bp->>db: INSERT + COMMIT
+    admin_bp->>session: store {name,email,password,host_id} once
+    admin_bp-->>Admin: redirect /admin/hosts/created
+
+    Admin->>admin_bp: GET /admin/hosts/created
+    admin_bp->>session: pop credentials (cleared after display)
+    admin_bp-->>Admin: host_created.html (shows login URL + temp password)
+    Note over Admin: Admin shares credentials out-of-band
+  </div>
+</div>
+
+<div class="card">
+  <h2>Host First Login — Forced Password Change</h2>
+  <p>Hosts cannot access the dashboard until they change the temporary password.</p>
+  <div class="mermaid">
+sequenceDiagram
+    actor Host
+    participant auth_bp
+    participant dashboard_bp
+    participant db as PostgreSQL
+
+    Host->>auth_bp: POST /auth/login (email + temp_password)
+    auth_bp->>db: Query User, check_password()
+    auth_bp->>auth_bp: user.must_change_password == True?
+    auth_bp-->>Host: redirect /auth/change-password
+
+    Host->>auth_bp: GET /auth/change-password
+    auth_bp-->>Host: change_password.html
+
+    Host->>auth_bp: POST new_password + confirm
+    auth_bp->>db: user.set_password(new_password)
+    auth_bp->>db: user.must_change_password = False · COMMIT
+    auth_bp-->>Host: redirect /dashboard/
+
+    Note over Host,dashboard_bp: If host tries to skip change-password...
+    Host->>dashboard_bp: GET /dashboard/
+    dashboard_bp->>dashboard_bp: before_request: must_change_password?
+    dashboard_bp-->>Host: redirect /auth/change-password (enforced)
+  </div>
+</div>
+
+<div class="card">
+  <h2>Booking Flow (Web + API — race-condition safe, async v3)</h2>
+  <p>Both <code>booking_bp</code> and <code>api_bp</code> share <code>execute_booking()</code>. Zoom, PDF, and email are deferred to <code>finalize_booking_task</code> so the HTTP response is instant (~100 ms).</p>
+  <div class="mermaid">
+sequenceDiagram
+    actor Customer
+    participant booking_bp
+    participant db as PostgreSQL
+    participant booking_svc as booking_service
+    participant invoice_svc as invoice_service
+    participant email_svc as email_service
+    participant Redis
+    participant zoom_svc as zoom_service
+
+    Customer->>booking_bp: POST /book/:host_id/confirm
+    booking_bp->>db: SELECT … FOR UPDATE (row-lock slot)
+    booking_bp->>db: slot.unlock_if_expired()
+    booking_bp->>db: Check daily booking limit
+    booking_bp->>db: slot.is_available()?
+    booking_bp->>db: slot.lock() + flush
+
+    booking_bp->>booking_svc: execute_booking(slot, host, customer_data)
+    booking_svc->>db: INSERT Booking (magic_token)
+    booking_svc->>invoice_svc: create_invoice(booking)
+    invoice_svc->>db: INSERT Invoice (number=prefix-year-booking_id)
+    booking_svc->>db: slot.status = 'booked'
+    booking_svc->>db: INSERT Notification (host)
+    booking_svc-->>booking_bp: Booking
+
+    booking_bp->>db: COMMIT
+    booking_bp->>email_svc: finalize_booking_task.delay(booking.id)
+    email_svc->>Redis: Enqueue (max_retries=3, retry_delay=60s)
+    booking_bp-->>Customer: redirect /booking/:id?token=… (~100ms)
+
+    Note over Redis,zoom_svc: Background — Celery worker (or inline in dev via TASK_ALWAYS_EAGER)
+    Redis-->>email_svc: Dequeue finalize_booking_task
+    email_svc->>zoom_svc: create_zoom_meeting()
+    zoom_svc->>zoom_svc: get_valid_token() → refresh if near expiry
+    zoom_svc-->>email_svc: {join_url, meeting_id, password} or None
+    email_svc->>db: booking.zoom_link = join_url · COMMIT
+    email_svc->>invoice_svc: generate_invoice_pdf() [ReportLab]
+    invoice_svc->>db: invoice.pdf_path = path · COMMIT
+    email_svc->>email_svc: _send_customer_confirmation + PDF attach
+    email_svc->>email_svc: _send_host_notification
+    email_svc->>db: INSERT EmailLog (sent/failed)
+  </div>
+</div>
+</div>
+
+<!-- ══ IMPORT GRAPH ════════════════════════════════════════════════════════════ -->
+<div id="deps" class="panel">
+<div class="card">
+  <h2>Module Import Dependencies</h2>
+  <p>Solid = top-level import. Dashed = deferred import inside a function body (avoids circular imports).</p>
+  <div class="mermaid">
+graph LR
+    subgraph root["Root"]
+        run_py["run.py"]
+        worker_py["celery_worker.py"]
+        config_py["config.py"]
+    end
+    subgraph app_pkg["app/"]
+        init_py["__init__.py"]
+        forms_py["forms.py"]
+    end
+    subgraph routes["app/routes/"]
+        r_main["main.py"]
+        r_auth["auth.py"]
+        r_booking["booking.py"]
+        r_dashboard["dashboard.py"]
+        r_api["api.py"]
+        r_invoice["invoice.py"]
+        r_admin["admin.py ★NEW"]
+    end
+    subgraph models["app/models/"]
+        m_user["user.py"]
+        m_slot["slot.py"]
+        m_booking["booking.py"]
+        m_invoice["invoice.py"]
+        m_emaillog["email_log.py"]
+        m_notif["notification.py"]
+    end
+    subgraph svc["app/services/"]
+        s_booking["booking_service.py ★NEW"]
+        s_zoom["zoom_service.py"]
+        s_inv["invoice_service.py"]
+        s_email["email_service.py"]
+    end
+
+    run_py --> init_py
+    run_py --> config_py
+    worker_py --> init_py
+    init_py --> config_py
+    init_py -.->|lazy| r_main & r_auth & r_booking & r_dashboard & r_api & r_invoice & r_admin
+    init_py -.->|lazy| m_user
+
+    r_main --> m_user
+    r_auth --> m_user
+    r_auth --> forms_py
+
+    r_booking --> m_user & m_slot & m_booking
+    r_booking --> forms_py
+    r_booking -.->|defer| s_booking & s_email
+
+    r_dashboard --> m_slot & m_booking & m_invoice & m_notif
+    r_dashboard --> forms_py
+    r_dashboard -.->|defer| s_email & s_zoom
+
+    r_api --> m_user & m_slot & m_booking & m_notif
+    r_api -.->|defer| s_booking & s_email
+
+    r_invoice --> m_invoice & m_booking
+    r_admin --> m_user & m_slot & m_booking & m_invoice
+    r_admin --> forms_py
+
+    s_booking --> m_booking & m_notif
+    s_booking --> s_inv
+
+    s_email --> m_emaillog & init_py
+    s_email -.->|defer| m_booking & s_zoom & s_inv
+
+    s_inv -.->|defer| m_invoice & init_py
+    s_zoom --> init_py
+
+    style root fill:#1e293b,stroke:#475569
+    style app_pkg fill:#1e3a5f,stroke:#3b82f6
+    style routes fill:#312e81,stroke:#6366f1
+    style models fill:#4a1d96,stroke:#9333ea
+    style svc fill:#7c2d12,stroke:#ea580c
+  </div>
+</div>
+</div>
+
+<!-- ══ ACCESS CONTROL ═════════════════════════════════════════════════════════ -->
+<div id="access" class="panel">
+<div class="card">
+  <h2>Role-Based Access Matrix</h2>
+  <p>Who can reach which blueprint and how it's enforced.</p>
+  <div class="mermaid">
+graph TD
+    Login(["/auth/login"])
+
+    Login -->|role=admin| AdminHome["/admin/ — overview"]
+    Login -->|role=host, must_change_password=False| DashHome["/dashboard/ — overview"]
+    Login -->|role=host, must_change_password=True| ForceChange["/auth/change-password"]
+
+    ForceChange -->|sets must_change_password=False| DashHome
+
+    subgraph PublicRoutes["Public — no auth required"]
+        Pub1["GET / — host directory"]
+        Pub2["GET /book/:host_id — booking page"]
+        Pub3["POST /book/:host_id/confirm — confirm booking"]
+        Pub4["GET /booking/:id?token — view confirmation"]
+        Pub5["POST /booking/:id/cancel?token — self-cancel"]
+        Pub6["GET /invoice/:id/pdf?token — download invoice"]
+        Pub7["GET /api/slots/:host_id — available slots"]
+        Pub8["POST /api/booking — create booking (CSRF-exempt)"]
+    end
+
+    subgraph AdminOnly["Admin only — @admin_required\n(403 if not role=admin)"]
+        A1["GET /admin/ — overview"]
+        A2["GET/POST /admin/hosts — list · create"]
+        A3["GET /admin/hosts/created — one-time creds"]
+        A4["GET/POST /admin/hosts/:id — detail · edit · delete"]
+        A5["POST /admin/hosts/:id/toggle-active"]
+        A6["POST /admin/hosts/:id/reset-password"]
+        A7["GET /admin/bookings — all bookings"]
+        A8["GET /admin/invoices — all invoices"]
+        A9["GET/POST /admin/profile"]
+    end
+
+    subgraph HostOnly["Host only — @login_required + before_request guard\n(redirect to change-password if flag set)"]
+        H1["GET /dashboard/ — host overview"]
+        H2["GET/POST /dashboard/slots — manage availability"]
+        H2b["POST /dashboard/slots/clear-day — bulk delete by date ★v3"]
+        H2c["POST /dashboard/slots/:id/toggle-block — block|unblock slot ★v3"]
+        H3["GET /dashboard/bookings — own bookings only"]
+        H3b["GET /dashboard/bookings/:id — booking detail"]
+        H3c["POST /dashboard/bookings/:id/create-zoom — retry Zoom ★v3"]
+        H3d["POST /dashboard/bookings/:id/send-meeting-link — email Zoom link ★v3"]
+        H3e["POST /dashboard/bookings/:id/cancel — cancel booking"]
+        H4["GET /dashboard/invoices — own invoices only"]
+        H4b["POST /dashboard/invoices/:id/mark-paid"]
+        H4c["GET /dashboard/invoices/:id/pdf — download PDF"]
+        H5["GET/POST /dashboard/settings — profile"]
+        H6["GET /dashboard/calendar"]
+        H7["GET /dashboard/zoom/* — OAuth connect · callback · disconnect"]
+    end
+
+    AdminHome --> AdminOnly
+    DashHome --> HostOnly
+
+    style PublicRoutes fill:#1e293b,stroke:#475569,color:#94a3b8
+    style AdminOnly fill:#2e1065,stroke:#7c3aed,color:#ddd6fe
+    style HostOnly fill:#1e3a5f,stroke:#3b82f6,color:#bfdbfe
+  </div>
+</div>
+</div>
+
+<!-- ══ WHAT CHANGED ═══════════════════════════════════════════════════════════ -->
+<div id="changelog" class="panel">
+<div class="card" style="padding-bottom:.5rem">
+  <h2>What Changed</h2>
+  <p>All modifications since the initial build, grouped by type. v2 changes are listed first; v3 changes (2026-04-11) follow.</p>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>app/services/booking_service.py</h3>
+    <p>Extracted shared booking creation logic (<code>execute_booking()</code>) from both <code>booking_bp</code> and <code>api_bp</code>. Both routes now call this single function — eliminating ~40 lines of duplication and ensuring the API path has identical behaviour to the web path.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>app/routes/admin.py</h3>
+    <p>Full admin blueprint: overview stats, host CRUD (<code>create · edit · delete · toggle-active · reset-password</code>), all-bookings view, all-invoices view, admin profile. Protected by <code>@admin_required</code> decorator. One-time credential display via Flask session after host creation.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>flask create-admin CLI command</h3>
+    <p>Registered in the app factory. Run <code>flask create-admin</code> to interactively create the first (and only) admin account without touching the database directly.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>app/models/user.py — must_change_password column</h3>
+    <p>New <code>BOOLEAN NOT NULL DEFAULT 0</code> column. Set to <code>True</code> when admin creates a host or resets a host's password. Cleared to <code>False</code> after the host completes <code>/auth/change-password</code>.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>app/routes/auth.py — register route removed</h3>
+    <p>Self-registration is gone. The <code>/auth/register</code> endpoint no longer exists. New <code>/auth/change-password</code> handles forced first-login password change. Login now checks <code>is_active</code> and <code>must_change_password</code> before redirecting.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>app/routes/dashboard.py — before_request guard</h3>
+    <p><code>enforce_password_change()</code> runs before every dashboard request. If <code>must_change_password</code> is True, the host is redirected to <code>/auth/change-password</code> — they cannot bypass it by navigating directly.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Race condition in slot booking (HIGH)</h3>
+    <p>Both <code>booking_bp</code> and <code>api_bp</code> now use <code>.with_for_update()</code> before checking slot availability. Combined with <code>slot.unlock_if_expired()</code> and <code>slot.lock()</code>, this prevents two concurrent requests from double-booking the same slot.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Slot.is_available() side-effect removed (HIGH)</h3>
+    <p>The property no longer calls <code>db.session.commit()</code>. Lock expiry is now handled by the explicit <code>unlock_if_expired()</code> method. The circular <code>from app import db</code> inside the method is gone.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>API daily booking limit missing (MEDIUM)</h3>
+    <p><code>/api/booking</code> now enforces <code>host.max_bookings_per_day</code> — identical to the web route. Previously this could be bypassed via the API.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>datetime.utcnow() deprecation (MEDIUM)</h3>
+    <p>All models and services use <code>datetime.now(timezone.utc).replace(tzinfo=None)</code> via a local <code>_utcnow()</code> helper. Column defaults changed from <code>default=datetime.utcnow</code> to <code>default=_utcnow</code>.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Legacy .query.get() removed (LOW)</h3>
+    <p>Replaced with <code>db.session.get(Model, pk)</code> across <code>email_service.py</code>, <code>booking.py</code>, and <code>api.py</code> — compatible with SQLAlchemy 2.x.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>invoice.due_date always NULL (LOW)</h3>
+    <p><code>invoice_service.create_invoice()</code> now sets <code>due_date = issued_at + timedelta(days=30)</code>.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Logo URL hardcoded path (LOW)</h3>
+    <p><code>dashboard.py</code> now uses <code>url_for('static', filename=f'uploads/{filename}')</code> instead of the hardcoded <code>/static/uploads/…</code> string.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Silent exception in password reset (MEDIUM)</h3>
+    <p><code>except Exception: pass</code> in <code>auth.reset_request</code> replaced with <code>current_app.logger.exception(…)</code> so broken SMTP is visible in logs.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>API rate limiting — Flask-Limiter (HIGH)</h3>
+    <p><code>limiter = Limiter(key_func=get_remote_address)</code> initialised in <code>app/__init__.py</code>. <code>@limiter.limit('10 per minute')</code> applied to <code>POST /api/booking</code> to cap unauthenticated abuse at 10 requests/min per IP.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Zoom OAuth token encryption — Fernet (HIGH)</h3>
+    <p>Added <code>app/utils/crypto.py</code> with Fernet encrypt/decrypt helpers. <code>User.zoom_access_token</code> and <code>zoom_refresh_token</code> are now Python properties backed by <code>_zoom_*</code> DB columns storing <code>enc:&lt;ciphertext&gt;</code>. Key is read from <code>FERNET_KEY</code> env var; falls back to a SHA-256 derivation of <code>SECRET_KEY</code> in dev.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Reminder emails — Celery Beat scan task (MEDIUM)</h3>
+    <p><code>scan_and_send_reminders()</code> added to <code>email_service.py</code>. Registered as <code>send-reminders-hourly</code> in the Celery Beat schedule (every 3600 s). Scans confirmed bookings in a 23–25 h window, skips already-sent reminders, and dispatches <code>send_reminder_email_task</code> per booking.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Slot datetime timezone inconsistency (MEDIUM)</h3>
+    <p><code>Slot.start_time</code> / <code>end_time</code> changed from <code>DateTime(timezone=True)</code> to plain naive <code>DateTime</code>. All datetime columns now use the same naive-UTC convention via <code>_utcnow()</code>, eliminating mixed-aware/naive <code>TypeError</code> at runtime. Migration <code>002_slot_datetime_naive.py</code> converts the PostgreSQL columns with <code>AT TIME ZONE 'UTC'</code> casting.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Migration baseline — Alembic stamp (MEDIUM)</h3>
+    <p>Added <code>migrations/versions/000_initial_baseline.py</code> (empty upgrade/downgrade). Run <code>flask db stamp 000_initial_baseline</code> once on existing databases; subsequent <code>flask db migrate</code> calls will diff from this baseline rather than trying to recreate all tables.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Host deletion cascade — notifications (LOW)</h3>
+    <p><code>User.notifications</code> relationship updated to <code>cascade="all, delete-orphan"</code>. <code>delete_host()</code> blocks deletion if any bookings exist, preventing FK violations on booking-linked notifications. SQLAlchemy cascade handles user-linked notifications automatically.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Unused form classes removed (LOW)</h3>
+    <p><code>RegisterForm</code>, <code>ResetRequestForm</code>, and <code>ResetPasswordForm</code> removed from <code>forms.py</code>. Self-registration routes no longer exist; host creation is admin-only via <code>HostCreateForm</code>.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Single-admin enforcement in CLI (LOW)</h3>
+    <p><code>flask create-admin</code> now checks for an existing admin account before inserting. If one exists, the command exits with an error message — a second admin cannot be created via CLI.</p>
+  </div>
+</div>
+
+<!-- ── v3 entries ────────────────────────────────────────────────────── -->
+<div class="changelog-item" style="border-top:1px solid #334155;margin-top:14px;padding-top:4px">
+  <div class="cl-icon cl-new" style="background:#2e1065;color:#c4b5fd;font-size:.6rem">v3</div>
+  <div class="cl-body">
+    <h3 style="color:#a78bfa">v3 changes — 2026-04-11</h3>
+    <p>Availability window system · async booking · Zoom retry · invoice number fix · dev Celery eager mode · send meeting link · reset-admin CLI</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>Availability window system — AvailabilityForm + slot generation</h3>
+    <p>Replaced <code>SlotForm</code> (single-slot entry) with <code>AvailabilityForm</code>: host picks a date, a start/end time window, and a slot duration. <code>_generate_availability_slots()</code> auto-generates all slots in the window, respecting <code>buffer_minutes</code>. Supports daily/weekly recurrence. Each slot can be individually blocked (<code>toggle_block_slot</code>) or cleared by the day (<code>clear_day_slots</code>). Live JS preview shows each chip as <em>[9:00 AM – 10:00 AM]</em> before submit.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>Async booking — finalize_booking_task replaces synchronous Zoom + PDF</h3>
+    <p>Zoom meeting creation (up to 45 s with retries) and ReportLab PDF generation were previously blocking the HTTP request. Both are now deferred to <code>finalize_booking_task</code> in <code>email_service.py</code> (<code>@celery.task, bind=True, max_retries=3</code>). The booking route commits and redirects in ~100 ms. <code>booking_service.execute_booking()</code> no longer imports <code>zoom_service</code>; <code>email_service</code> deferred-imports it inside the task body.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>Send Meeting Link — dashboard route + email template</h3>
+    <p>New <code>POST /dashboard/bookings/:id/send-meeting-link</code> route sends a dedicated Zoom link email to the customer via <code>emails/meeting_link.html</code> (large "Join Zoom Meeting" button, plain-text URL fallback, password if set). Button appears on <code>booking_detail.html</code> when <code>booking.zoom_link</code> is set.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>Retry Zoom — create-zoom route on booking detail</h3>
+    <p>New <code>POST /dashboard/bookings/:id/create-zoom</code> route lets the host manually trigger Zoom meeting creation for an existing confirmed booking (e.g. if the background task failed). Booking detail shows contextual UI: <em>Join Meeting</em> link if set, <em>Connect Zoom</em> if not authenticated, <em>Retry Zoom</em> button if authenticated but no link yet.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Invoice number UNIQUE constraint collision</h3>
+    <p><code>generate_invoice_number()</code> previously counted existing invoices per host — two hosts with zero prior invoices both produced <code>INV-2026-0001</code>, causing a UNIQUE constraint failure. Fixed by using <code>booking.id</code> as the sequence (globally unique, no race condition): <code>f"{prefix}-{year}-{booking_id:04d}"</code>.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-fix">FIX</div>
+  <div class="cl-body">
+    <h3>Flask-Limiter — no storage specified warning</h3>
+    <p>Added <code>RATELIMIT_STORAGE_URI = 'memory://'</code> to <code>DevelopmentConfig</code> and <code>TestingConfig</code>. <code>ProductionConfig</code> uses <code>os.environ.get('REDIS_URL', 'redis://localhost:6379/0')</code>. Eliminates the startup warning and keeps the limiter functional across all environments.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>CELERY_TASK_ALWAYS_EAGER — dev Celery mode without a worker</h3>
+    <p>Added <code>CELERY_TASK_ALWAYS_EAGER = True</code> to <code>DevelopmentConfig</code>. All <code>.delay()</code> calls execute inline in the same process — no Redis or Celery worker needed in development. <code>app/__init__.py</code> passes this to <code>celery.conf.update(task_always_eager=…, task_eager_propagates=…)</code>.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>Zoom API error logging improvements</h3>
+    <p><code>zoom_service.create_zoom_meeting()</code> now logs the full response body (JSON or text) on any non-2xx status. 4xx errors raise <code>ValueError</code> immediately and skip all retry attempts (they are non-transient). 5xx errors continue with exponential backoff as before. Callers see the actual Zoom error code/message in logs.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-new">NEW</div>
+  <div class="cl-body">
+    <h3>flask reset-admin CLI command</h3>
+    <p>Added <code>flask reset-admin</code> command in <code>app/__init__.py</code> for password recovery. Prompts for a new password and updates the admin account without needing database access directly.</p>
+  </div>
+</div>
+
+<div class="changelog-item">
+  <div class="cl-icon cl-mod">MOD</div>
+  <div class="cl-body">
+    <h3>setup.py — hardcoded seed credentials removed</h3>
+    <p>Removed the hardcoded <code>admin@smartbook.local / admin123</code> default seed from <code>setup.py</code>. The script now only calls <code>db.create_all()</code> and prints instructions to run <code>flask create-admin</code> interactively. No credentials are ever stored in code.</p>
+  </div>
+</div>
+</div>
+
+<!-- ══ OPEN ISSUES ════════════════════════════════════════════════════════════ -->
+<div id="issues" class="panel">
+<div class="card" style="padding-bottom:.5rem">
+  <h2>Open Issues</h2>
+  <p>All previously identified issues have been resolved. See the What Changed tab for the full history.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>API /api/booking — rate limiting</h3>
+  </div>
+  <p><code>@limiter.limit('10 per minute')</code> applied to <code>/api/booking</code> via Flask-Limiter (<code>get_remote_address</code> key). Limiter initialised in <code>app/__init__.py</code> and imported in <code>api.py</code>.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>Zoom OAuth tokens stored in plaintext</h3>
+  </div>
+  <p>Tokens encrypted at rest with Fernet via <code>app/utils/crypto.py</code>. <code>User._zoom_access_token</code> / <code>._zoom_refresh_token</code> are internal DB columns; public properties transparently encrypt on write and decrypt on read. Key derived from <code>FERNET_KEY</code> env var (falls back to <code>SECRET_KEY</code> in dev).</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>send_reminder_email_task was dead code</h3>
+  </div>
+  <p><code>scan_and_send_reminders()</code> Celery task added to <code>email_service.py</code>. Registered as a Celery Beat periodic task in <code>app/__init__.py</code> (<code>send-reminders-hourly</code>, every 3600 s). Scans bookings in the 23–25 h window and dispatches <code>send_reminder_email_task</code> for each unsent reminder.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>Slot datetime timezone inconsistency</h3>
+  </div>
+  <p><code>Slot.start_time</code> and <code>end_time</code> changed from <code>DateTime(timezone=True)</code> to plain <code>DateTime</code>, consistent with all other columns (naive UTC via <code>_utcnow()</code>). Migration <code>002_slot_datetime_naive.py</code> converts the PostgreSQL columns from <code>TIMESTAMPTZ</code> to <code>TIMESTAMP</code> using <code>AT TIME ZONE 'UTC'</code> casting.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>No migration version history</h3>
+  </div>
+  <p><code>migrations/versions/000_initial_baseline.py</code> added as an intentionally-empty Alembic baseline. Run <code>flask db stamp 000_initial_baseline</code> on existing databases so subsequent <code>flask db migrate</code> calls produce only diffs, not full table recreations.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>Host deletion left orphaned notifications</h3>
+  </div>
+  <p><code>User.slots</code> and <code>User.notifications</code> relationships carry <code>cascade="all, delete-orphan"</code>. <code>delete_host()</code> also guards against deletion when any bookings exist (<code>booking_count &gt; 0</code> → 409 flash), so FK constraints on booking-linked notifications are never reached.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>RegisterForm / ResetPasswordForm unused in forms.py</h3>
+  </div>
+  <p>Both classes removed from <code>forms.py</code>. <code>/auth/register</code> and <code>/auth/reset-password</code> routes no longer exist; self-registration was replaced by admin-managed host creation.</p>
+</div>
+
+<div class="issue fixed">
+  <div class="issue-header"><span class="badge fixed">Fixed</span>
+    <h3>One admin only by convention, not enforcement</h3>
+  </div>
+  <p><code>flask create-admin</code> CLI now checks <code>User.query.filter_by(role='admin').first()</code> before inserting and exits with an error if an admin already exists. Enforced at the entry point — no second admin can be created via CLI.</p>
+</div>
+</div>
+
+<script>
+  mermaid.initialize({startOnLoad:true, theme:'dark', securityLevel:'loose'});
+  function show(id, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    el.classList.add('active');
+  }
+</script>
+</body>
+</html>

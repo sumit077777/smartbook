@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F9FAFB;margin:0;padding:0;}
+  .wrapper{max-width:600px;margin:0 auto;background:white;border-radius:12px;overflow:hidden;}
+  .header{background:#EF4444;padding:28px 40px;color:white;}
+  .header h1{margin:0;font-size:20px;font-weight:700;}
+  .body{padding:28px 40px;}
+  .footer{background:#F3F4F6;padding:16px 40px;text-align:center;font-size:12px;color:#9CA3AF;}
+  p{font-size:14px;color:#374151;line-height:1.6;}
+  .btn{display:inline-block;padding:11px 24px;background:#3B82F6;color:white;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header"><h1>Booking Cancelled</h1></div>
+  <div class="body">
+    <p>Hi {{ booking.customer_name }},</p>
+    <p>Your booking with <strong>{{ booking.host.name }}</strong> on <strong>{{ booking.slot.start_time.strftime('%B %d, %Y at %I:%M %p') }} UTC</strong> has been cancelled.</p>
+    <p>If you'd like to book a new time, please visit:</p>
+    <p style="text-align:center">
+      <a href="{{ base_url }}/book/{{ booking.host_id }}" class="btn">Book Again →</a>
+    </p>
+  </div>
+  <div class="footer">© {{ 2026 }} SmartBook</div>
+</div>
+</body>
+</html>

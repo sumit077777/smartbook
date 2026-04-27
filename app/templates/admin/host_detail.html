@@ -1,0 +1,213 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}{{ host.name }}{% endblock %}
+{% block page_title %}Host: {{ host.name }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.edit_host', host_id=host.id) }}" class="btn btn-primary btn-sm">Edit Profile</a>
+  <a href="{{ url_for('admin.hosts') }}" class="btn btn-ghost btn-sm" style="margin-left:.5rem;">← All Hosts</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:1.25rem;align-items:start;">
+
+  <!-- Left: profile + stats + actions -->
+  <div>
+    <div class="section-card" style="padding:1.5rem;">
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;">
+        <div style="width:52px;height:52px;border-radius:50%;background:#7c3aed;display:flex;
+                    align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:#fff;
+                    flex-shrink:0;">
+          {{ host.name[0].upper() }}
+        </div>
+        <div>
+          <div style="font-weight:600;font-size:1rem;">{{ host.name }}</div>
+          <div style="font-size:.8rem;color:#6b7280;">{{ host.email }}</div>
+        </div>
+      </div>
+
+      <div style="font-size:.83rem;display:grid;gap:.6rem;">
+        <div><span style="color:#9ca3af;">Service:</span> {{ host.service_name or '—' }}</div>
+        <div><span style="color:#9ca3af;">Price:</span>
+          {% if host.service_price %}${{ '%.2f'|format(host.service_price|float) }}{% else %}—{% endif %}
+        </div>
+        <div><span style="color:#9ca3af;">Duration:</span> {{ host.service_duration }} min</div>
+        <div><span style="color:#9ca3af;">Timezone:</span> {{ host.timezone }}</div>
+        <div><span style="color:#9ca3af;">Max/day:</span> {{ host.max_bookings_per_day }}</div>
+        <div><span style="color:#9ca3af;">Zoom:</span>
+          {% if host.zoom_access_token %}<span class="pill pill-green">Connected</span>
+          {% else %}<span class="pill pill-gray">Not connected</span>{% endif %}
+        </div>
+        <div><span style="color:#9ca3af;">Account:</span>
+          {% if not host.is_active %}
+            <span class="pill pill-red">Inactive</span>
+          {% elif host.must_change_password %}
+            <span class="pill pill-yellow">Pending first login</span>
+          {% else %}
+            <span class="pill pill-green">Active</span>
+          {% endif %}
+        </div>
+        <div><span style="color:#9ca3af;">Joined:</span> {{ host.created_at.strftime('%b %d, %Y') }}</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="section-card" style="padding:1.25rem;margin-top:.75rem;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;text-align:center;">
+        <div>
+          <div style="font-size:1.5rem;font-weight:700;">{{ total_bookings }}</div>
+          <div style="font-size:.73rem;color:#6b7280;">Total Bookings</div>
+        </div>
+        <div>
+          <div style="font-size:1.5rem;font-weight:700;color:#059669;">{{ confirmed }}</div>
+          <div style="font-size:.73rem;color:#6b7280;">Confirmed</div>
+        </div>
+        <div style="grid-column:span 2;">
+          <div style="font-size:1.5rem;font-weight:700;color:#7c3aed;">${{ '%.2f'|format(revenue|float) }}</div>
+          <div style="font-size:.73rem;color:#6b7280;">Revenue (paid)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="section-card" style="padding:1.25rem;margin-top:.75rem;display:grid;gap:.6rem;">
+
+      <!-- Toggle active -->
+      <form action="{{ url_for('admin.toggle_host_active', host_id=host.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit"
+                class="btn btn-sm w-full"
+                style="{% if host.is_active %}border:1px solid #ef4444;color:#ef4444;background:transparent;
+                       {% else %}background:#3b82f6;color:#fff;border:none;{% endif %}">
+          {% if host.is_active %}Deactivate Host{% else %}Activate Host{% endif %}
+        </button>
+      </form>
+
+      <!-- Reset password -->
+      <details>
+        <summary style="font-size:.83rem;font-weight:600;cursor:pointer;color:#6b7280;
+                        list-style:none;padding:.25rem 0;">
+          ▸ Reset Password
+        </summary>
+        <form action="{{ url_for('admin.reset_host_password', host_id=host.id) }}" method="post"
+              style="margin-top:.75rem;display:grid;gap:.5rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="password" name="new_password" placeholder="New temporary password (min 8 chars)"
+                 required minlength="8"
+                 style="border:1px solid #e5e7eb;border-radius:8px;padding:.4rem .75rem;font-size:.83rem;">
+          <button type="submit" class="btn btn-primary btn-sm">
+            Set &amp; Force Change on Login
+          </button>
+        </form>
+      </details>
+
+      <!-- Delete -->
+      <details>
+        <summary style="font-size:.83rem;font-weight:600;cursor:pointer;color:#ef4444;
+                        list-style:none;padding:.25rem 0;">
+          ▸ Delete Account
+        </summary>
+        <div style="margin-top:.75rem;background:#fef2f2;border-radius:8px;padding:.75rem;font-size:.8rem;color:#991b1b;">
+          Permanently deletes the host and all their slots.
+          {% if total_bookings > 0 %}
+          <br><strong>Cannot delete:</strong> this host has {{ total_bookings }} booking(s).
+          Deactivate instead.
+          {% else %}
+          <form action="{{ url_for('admin.delete_host', host_id=host.id) }}" method="post"
+                style="margin-top:.6rem;"
+                onsubmit="return confirm('Permanently delete {{ host.name }}? This cannot be undone.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-sm"
+                    style="background:#ef4444;color:#fff;border:none;">
+              Confirm Delete
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+
+      <a href="{{ url_for('booking.book', host_id=host.id) }}" target="_blank"
+         class="btn btn-ghost btn-sm" style="text-align:center;">View Booking Page ↗</a>
+    </div>
+  </div>
+
+  <!-- Right: bookings + invoices -->
+  <div>
+    <div class="section-card" style="margin-bottom:1rem;">
+      <div class="section-card-header">
+        <h2>Recent Bookings</h2>
+        <a href="{{ url_for('admin.all_bookings', host_id=host.id) }}"
+           style="font-size:.8rem;color:#7c3aed;">All →</a>
+      </div>
+      {% if bookings %}
+      <table class="admin-table">
+        <thead>
+          <tr><th>Customer</th><th>Date & Time</th><th>Zoom</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+          <tr>
+            <td>
+              <div style="font-weight:500;">{{ b.customer_name }}</div>
+              <div style="font-size:.73rem;color:#9ca3af;">{{ b.customer_email }}</div>
+            </td>
+            <td style="white-space:nowrap;font-size:.83rem;">
+              {{ b.slot.start_time.strftime('%b %d, %Y') }}<br>
+              <span style="color:#9ca3af;">{{ b.slot.start_time.strftime('%I:%M %p') }}</span>
+            </td>
+            <td>
+              {% if b.zoom_link %}
+                <a href="{{ b.zoom_link }}" target="_blank" style="font-size:.75rem;color:#7c3aed;">Join ↗</a>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if b.status == 'confirmed' %}<span class="pill pill-green">Confirmed</span>
+              {% elif b.status == 'cancelled' %}<span class="pill pill-red">Cancelled</span>
+              {% else %}<span class="pill pill-gray">{{ b.status }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="padding:1.5rem;color:#9ca3af;text-align:center;">No bookings yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-header">
+        <h2>Recent Invoices</h2>
+        <a href="{{ url_for('admin.all_invoices', host_id=host.id) }}"
+           style="font-size:.8rem;color:#7c3aed;">All →</a>
+      </div>
+      {% if invoices %}
+      <table class="admin-table">
+        <thead>
+          <tr><th>Invoice #</th><th>Customer</th><th>Total</th><th>Status</th><th>Issued</th></tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td style="font-weight:600;font-size:.83rem;">{{ inv.invoice_number }}</td>
+            <td style="font-size:.83rem;">{{ inv.booking.customer_name }}</td>
+            <td style="font-weight:600;">${{ '%.2f'|format(inv.total|float) }}</td>
+            <td>
+              {% if inv.status == 'paid' %}<span class="pill pill-green">Paid</span>
+              {% elif inv.status == 'sent' %}<span class="pill pill-blue">Sent</span>
+              {% elif inv.status == 'generated' %}<span class="pill pill-yellow">Generated</span>
+              {% else %}<span class="pill pill-gray">{{ inv.status }}</span>{% endif %}
+            </td>
+            <td style="font-size:.78rem;color:#9ca3af;white-space:nowrap;">
+              {{ inv.issued_at.strftime('%b %d, %Y') }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="padding:1.5rem;color:#9ca3af;text-align:center;">No invoices yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

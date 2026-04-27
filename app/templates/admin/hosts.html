@@ -1,0 +1,84 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Hosts{% endblock %}
+{% block page_title %}Hosts{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.create_host') }}" class="btn btn-primary btn-sm">+ New Host</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Filter bar -->
+<form method="get" class="filter-bar">
+  <input type="text" name="q" value="{{ search }}" placeholder="Search name, email, service…" style="flex:1;min-width:200px;">
+  <select name="status">
+    <option value="">All statuses</option>
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+    <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending first login</option>
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  {% if search or status %}
+  <a href="{{ url_for('admin.hosts') }}" class="btn btn-ghost btn-sm">Clear</a>
+  {% endif %}
+</form>
+
+<div class="section-card">
+  <div class="section-card-header">
+    <h2>{{ hosts.total }} host{{ 's' if hosts.total != 1 }}</h2>
+  </div>
+  {% if hosts.items %}
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Host</th><th>Service</th><th>Created</th><th>Status</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for host in hosts.items %}
+      <tr>
+        <td>
+          <div style="font-weight:500;">{{ host.name }}</div>
+          <div style="font-size:.75rem;color:#9ca3af;">{{ host.email }}</div>
+        </td>
+        <td>{{ host.service_name or '—' }}</td>
+        <td style="white-space:nowrap;color:#6b7280;">{{ host.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+          {% if not host.is_active %}
+            <span class="pill pill-red">Inactive</span>
+          {% elif host.must_change_password %}
+            <span class="pill pill-yellow">Pending first login</span>
+          {% else %}
+            <span class="pill pill-green">Active</span>
+          {% endif %}
+        </td>
+        <td style="text-align:right;">
+          <a href="{{ url_for('admin.host_detail', host_id=host.id) }}"
+             class="btn btn-ghost btn-sm">View</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Pagination -->
+  {% if hosts.pages > 1 %}
+  <div style="display:flex;gap:.5rem;justify-content:center;padding:1rem;">
+    {% for p in hosts.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+        <a href="{{ url_for('admin.hosts', page=p, q=search, status=status) }}"
+           class="btn btn-sm {% if p == hosts.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+      {% else %}
+        <span style="padding:.25rem .5rem;color:#9ca3af;">…</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <p style="padding:2rem;text-align:center;color:#9ca3af;">
+    No hosts found. <a href="{{ url_for('admin.create_host') }}" style="color:#7c3aed;">Create one →</a>
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed{% endblock %}
+{% block content %}
+<div class="confirmation-page">
+  <div class="confirmation-card">
+    <div class="confirmation-icon">
+      <svg viewBox="0 0 48 48" fill="none" width="56" height="56">
+        <circle cx="24" cy="24" r="24" fill="#DCFCE7"/>
+        <path d="M14 24l7 7 13-13" stroke="#16A34A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1>Booking Confirmed!</h1>
+    <p class="confirmation-sub">A confirmation email has been sent to <strong>{{ booking.customer_email }}</strong>.</p>
+
+    <div class="confirmation-details">
+      <div class="detail-item">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" class="text-blue"><path fill-rule="evenodd" d="M6 2a1 1 0 0 0-1 1v1H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1V3a1 1 0 1 0-2 0v1H7V3a1 1 0 0 0-1-1zm0 5a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H6z" clip-rule="evenodd"/></svg>
+        <div>
+          <div class="detail-label">Date & Time</div>
+          <div class="detail-value">{{ booking.slot.start_time.strftime('%A, %B %d, %Y at %I:%M %p') }} UTC</div>
+        </div>
+      </div>
+      <div class="detail-item">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" class="text-blue"><path fill-rule="evenodd" d="M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-7 9a7 7 0 1 1 14 0H3z" clip-rule="evenodd"/></svg>
+        <div>
+          <div class="detail-label">Host</div>
+          <div class="detail-value">{{ booking.host.name }}</div>
+        </div>
+      </div>
+      <div class="detail-item">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" class="text-blue"><path d="M2 3a1 1 0 0 1 1-1h2.153a1 1 0 0 1 .986.836l.74 4.435a1 1 0 0 1-.54 1.06l-1.548.773a11.037 11.037 0 0 0 6.105 6.105l.774-1.548a1 1 0 0 1 1.059-.54l4.435.74a1 1 0 0 1 .836.986V17a1 1 0 0 1-1 1h-2C7.82 18 2 12.18 2 5V3z"/></svg>
+        <div>
+          <div class="detail-label">Duration</div>
+          <div class="detail-value">{{ booking.slot.duration_minutes }} minutes</div>
+        </div>
+      </div>
+      {% if booking.zoom_link %}
+      <div class="detail-item">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18" class="text-blue"><path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6zm12.553 1.106A1 1 0 0 0 13 8v4a1 1 0 0 0 1.553.894l3-2a1 1 0 0 0 0-1.788l-3-2z"/></svg>
+        <div>
+          <div class="detail-label">Zoom Meeting</div>
+          <a href="{{ booking.zoom_link }}" target="_blank" rel="noopener" class="link">Join Meeting →</a>
+        </div>
+      </div>
+      {% else %}
+      <div class="detail-item">
+        <div>
+          <div class="detail-label">Zoom Meeting</div>
+          <div class="detail-value text-muted">Link pending — you'll receive it by email shortly.</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if booking.invoice %}
+    <div class="confirmation-invoice">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18"><path fill-rule="evenodd" d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4zm2 6a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1zm1 3a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2H7z" clip-rule="evenodd"/></svg>
+      Invoice #{{ booking.invoice.invoice_number }} — ${{ '%.2f'|format(booking.invoice.total|float) }}
+    </div>
+    {% endif %}
+
+    <div class="confirmation-actions">
+      {% if booking.status == 'confirmed' %}
+      <form method="post" action="{{ url_for('booking.cancel_booking', booking_id=booking.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <input type="hidden" name="token" value="{{ booking.magic_token }}"/>
+        <button type="submit" class="btn btn-outline"
+          onclick="return confirm('Are you sure you want to cancel this booking?')">
+          Cancel Booking
+        </button>
+      </form>
+      {% else %}
+      <span class="badge badge-red">{{ booking.status.title() }}</span>
+      {% endif %}
+      <a href="{{ url_for('main.index') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

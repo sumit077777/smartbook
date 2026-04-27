@@ -1,0 +1,98 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Edit {{ host.name }}{% endblock %}
+{% block page_title %}Edit Host: {{ host.name }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.host_detail', host_id=host.id) }}" class="btn btn-ghost btn-sm">
+    ← Back to Profile
+  </a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;">
+  <div class="section-card" style="padding:2rem;">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+
+      <p style="font-size:.83rem;font-weight:600;color:#374151;margin-bottom:1rem;">Account</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+        <div class="form-group">
+          {{ form.name.label(class='form-label') }}
+          {{ form.name(class='form-input' + (' input-error' if form.name.errors else '')) }}
+          {% for e in form.name.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.email.label(class='form-label') }}
+          {{ form.email(class='form-input' + (' input-error' if form.email.errors else '')) }}
+          {% for e in form.email.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+        <div class="form-group">
+          {{ form.timezone.label(class='form-label') }}
+          {{ form.timezone(class='form-input') }}
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:.5rem;padding-top:1.6rem;">
+          {{ form.is_active(style='width:16px;height:16px;') }}
+          {{ form.is_active.label(class='form-label', style='margin:0;font-weight:500;') }}
+        </div>
+      </div>
+
+      <hr style="margin:1.25rem 0;border:none;border-top:1px solid #f3f4f6;">
+      <p style="font-size:.83rem;font-weight:600;color:#374151;margin-bottom:1rem;">Service Details</p>
+
+      <div class="form-group">
+        {{ form.service_name.label(class='form-label') }}
+        {{ form.service_name(class='form-input') }}
+      </div>
+
+      <div class="form-group">
+        {{ form.bio.label(class='form-label') }}
+        {{ form.bio(class='form-input', rows=3) }}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;">
+        <div class="form-group">
+          {{ form.service_price.label(class='form-label') }}
+          {{ form.service_price(class='form-input') }}
+        </div>
+        <div class="form-group">
+          {{ form.service_duration.label(class='form-label') }}
+          {{ form.service_duration(class='form-input') }}
+        </div>
+        <div class="form-group">
+          {{ form.max_bookings_per_day.label(class='form-label') }}
+          {{ form.max_bookings_per_day(class='form-input') }}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;">
+        <div class="form-group">
+          {{ form.buffer_minutes.label(class='form-label') }}
+          {{ form.buffer_minutes(class='form-input') }}
+        </div>
+        <div class="form-group">
+          {{ form.invoice_prefix.label(class='form-label') }}
+          {{ form.invoice_prefix(class='form-input') }}
+        </div>
+        <div class="form-group">
+          {{ form.brand_color.label(class='form-label') }}
+          {{ form.brand_color(class='form-input') }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.email_footer.label(class='form-label') }}
+        {{ form.email_footer(class='form-input', rows=2) }}
+      </div>
+
+      <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+        {{ form.submit(class='btn btn-primary') }}
+        <a href="{{ url_for('admin.host_detail', host_id=host.id) }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

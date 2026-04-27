@@ -1,0 +1,63 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Invoices{% endblock %}
+{% block page_title %}Invoices{% endblock %}
+
+{% block content %}
+<div class="dash-panel">
+  <div class="panel-header">
+    <h2 class="panel-title">All Invoices</h2>
+    <div class="filter-tabs">
+      <a href="{{ url_for('dashboard.invoices') }}" class="filter-tab {% if not status %}active{% endif %}">All</a>
+      <a href="{{ url_for('dashboard.invoices', status='generated') }}" class="filter-tab {% if status == 'generated' %}active{% endif %}">Generated</a>
+      <a href="{{ url_for('dashboard.invoices', status='sent') }}" class="filter-tab {% if status == 'sent' %}active{% endif %}">Sent</a>
+      <a href="{{ url_for('dashboard.invoices', status='paid') }}" class="filter-tab {% if status == 'paid' %}active{% endif %}">Paid</a>
+    </div>
+  </div>
+
+  {% if invoices.items %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Customer</th>
+          <th>Amount</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices.items %}
+        <tr>
+          <td class="fw-medium">{{ inv.invoice_number }}</td>
+          <td>{{ inv.booking.customer_name }}</td>
+          <td>${{ '%.2f'|format(inv.total|float) }}</td>
+          <td>{{ inv.issued_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <span class="badge badge-{{ 'green' if inv.status == 'paid' else 'yellow' if inv.status == 'sent' else 'blue' }}">
+              {{ inv.status }}
+            </span>
+          </td>
+          <td class="actions-cell">
+            {% if inv.pdf_path %}
+            <a href="{{ url_for('dashboard.download_invoice', invoice_id=inv.id) }}" class="btn btn-ghost btn-sm">PDF</a>
+            {% endif %}
+            {% if inv.status != 'paid' %}
+            <form method="post" action="{{ url_for('dashboard.mark_invoice_paid', invoice_id=inv.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-sm btn-outline">Mark Paid</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" with context %}
+  {% else %}
+  <div class="empty-mini">No invoices found.</div>
+  {% endif %}
+</div>
+{% endblock %}

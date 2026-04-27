@@ -1,0 +1,74 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}All Invoices{% endblock %}
+{% block page_title %}All Invoices{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar">
+  <select name="host_id" style="min-width:160px;">
+    <option value="">All hosts</option>
+    {% for h in all_hosts %}
+    <option value="{{ h.id }}" {% if h.id == host_id %}selected{% endif %}>{{ h.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="status">
+    <option value="">All statuses</option>
+    {% for s in ['generated','sent','viewed','paid'] %}
+    <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s|capitalize }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  {% if status or host_id %}<a href="{{ url_for('admin.all_invoices') }}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+</form>
+
+<div class="section-card">
+  <div class="section-card-header">
+    <h2>{{ invoices.total }} invoice{{ 's' if invoices.total != 1 }}</h2>
+  </div>
+  {% if invoices.items %}
+  <table class="admin-table">
+    <thead>
+      <tr><th>Invoice #</th><th>Host</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for inv in invoices.items %}
+      <tr>
+        <td style="font-weight:600;font-size:.83rem;">{{ inv.invoice_number }}</td>
+        <td>
+          <a href="{{ url_for('admin.host_detail', host_id=inv.booking.host_id) }}"
+             style="color:#7c3aed;text-decoration:none;">{{ inv.booking.host.name }}</a>
+        </td>
+        <td style="font-size:.83rem;">{{ inv.booking.customer_name }}</td>
+        <td style="font-weight:700;color:#059669;">${{ '%.2f'|format(inv.total|float) }}</td>
+        <td style="font-size:.78rem;color:#9ca3af;white-space:nowrap;">
+          {% if inv.due_date %}{{ inv.due_date.strftime('%b %d, %Y') }}{% else %}—{% endif %}
+        </td>
+        <td>
+          {% if inv.status == 'paid' %}<span class="pill pill-green">Paid</span>
+          {% elif inv.status == 'sent' %}<span class="pill pill-blue">Sent</span>
+          {% elif inv.status == 'generated' %}<span class="pill pill-yellow">Generated</span>
+          {% elif inv.status == 'viewed' %}<span class="pill pill-gray">Viewed</span>
+          {% else %}<span class="pill pill-gray">{{ inv.status }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if invoices.pages > 1 %}
+  <div style="display:flex;gap:.5rem;justify-content:center;padding:1rem;">
+    {% for p in invoices.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+        <a href="{{ url_for('admin.all_invoices', page=p, status=status, host_id=host_id) }}"
+           class="btn btn-sm {% if p == invoices.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+      {% else %}
+        <span style="padding:.25rem .5rem;color:#9ca3af;">…</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <p style="padding:2rem;text-align:center;color:#9ca3af;">No invoices found.</p>
+  {% endif %}
+</div>
+{% endblock %}

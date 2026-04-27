@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <svg width="40" height="40" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#3B82F6"/>
+        <path d="M8 10h16M8 16h10M8 22h12" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <h1>Welcome back</h1>
+      <p>Sign in to your SmartBook account</p>
+    </div>
+    <form method="post" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-input", placeholder="you@example.com", autocomplete="email") }}
+        {% for e in form.email.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-input", placeholder="••••••••", autocomplete="current-password") }}
+        {% for e in form.password.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="form-row-between">
+        <label class="checkbox-label">
+          {{ form.remember() }}
+          <span>Remember me</span>
+        </label>
+        <span class="link-muted">Forgot password? Contact your administrator.</span>
+      </div>
+      <button type="submit" class="btn btn-primary w-full btn-lg">Sign In</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

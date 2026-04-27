@@ -1,0 +1,69 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Host Created{% endblock %}
+{% block page_title %}Host Account Created{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.create_host') }}" class="btn btn-ghost btn-sm">+ Another Host</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:540px;">
+
+  <!-- Success banner -->
+  <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:1.5rem;
+              display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.5rem;">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"
+         style="flex-shrink:0;margin-top:2px;">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <div>
+      <div style="font-weight:600;color:#15803d;">Host account created successfully</div>
+      <div style="font-size:.85rem;color:#166534;margin-top:.25rem;">
+        Share the credentials below with <strong>{{ creds.name }}</strong>.
+        They will be required to set a new password on first login.
+      </div>
+    </div>
+  </div>
+
+  <!-- Credentials box -->
+  <div style="background:#1e293b;border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;">
+    <div style="color:#94a3b8;font-size:.75rem;font-weight:600;letter-spacing:.06em;
+                text-transform:uppercase;margin-bottom:1rem;">
+      LOGIN CREDENTIALS — COPY BEFORE LEAVING THIS PAGE
+    </div>
+
+    <div style="display:grid;gap:.75rem;">
+      <div>
+        <div style="color:#64748b;font-size:.73rem;margin-bottom:.2rem;">Login URL</div>
+        <div style="color:#e2e8f0;font-family:monospace;font-size:.9rem;word-break:break-all;">
+          {{ request.host_url.rstrip('/') }}{{ url_for('auth.login') }}
+        </div>
+      </div>
+      <div>
+        <div style="color:#64748b;font-size:.73rem;margin-bottom:.2rem;">Email</div>
+        <div style="color:#e2e8f0;font-family:monospace;font-size:.9rem;">{{ creds.email }}</div>
+      </div>
+      <div>
+        <div style="color:#64748b;font-size:.73rem;margin-bottom:.2rem;">Temporary Password</div>
+        <div style="color:#fbbf24;font-family:monospace;font-size:1rem;font-weight:700;">
+          {{ creds.password }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;
+              padding:1rem 1.25rem;font-size:.83rem;color:#92400e;margin-bottom:1.5rem;">
+    <strong>Note:</strong> This page will not show these credentials again.
+    Once the host logs in with the temporary password, they will be prompted to choose a new one.
+  </div>
+
+  <div style="display:flex;gap:.75rem;">
+    <a href="{{ url_for('admin.host_detail', host_id=creds.host_id) }}" class="btn btn-primary">
+      View Host Profile
+    </a>
+    <a href="{{ url_for('admin.hosts') }}" class="btn btn-ghost">Back to Hosts</a>
+  </div>
+
+</div>
+{% endblock %}

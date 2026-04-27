@@ -1,0 +1,19 @@
+{% if bookings is defined %}
+  {% set pager = bookings %}
+{% elif invoices is defined %}
+  {% set pager = invoices %}
+{% elif slots is defined %}
+  {% set pager = slots %}
+{% endif %}
+
+{% if pager and pager.pages > 1 %}
+<div class="pagination">
+  {% if pager.has_prev %}
+    <a href="{{ request.path }}?page={{ pager.prev_num }}{% if request.args.get('status') %}&status={{ request.args.get('status') }}{% endif %}" class="page-btn">← Prev</a>
+  {% endif %}
+  <span class="page-info">Page {{ pager.page }} of {{ pager.pages }}</span>
+  {% if pager.has_next %}
+    <a href="{{ request.path }}?page={{ pager.next_num }}{% if request.args.get('status') %}&status={{ request.args.get('status') }}{% endif %}" class="page-btn">Next →</a>
+  {% endif %}
+</div>
+{% endif %}

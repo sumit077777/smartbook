@@ -1,0 +1,80 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}All Bookings{% endblock %}
+{% block page_title %}All Bookings{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar">
+  <select name="host_id" style="min-width:160px;">
+    <option value="">All hosts</option>
+    {% for h in all_hosts %}
+    <option value="{{ h.id }}" {% if h.id == host_id %}selected{% endif %}>{{ h.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="status">
+    <option value="">All statuses</option>
+    {% for s in ['confirmed','cancelled','completed','rescheduled'] %}
+    <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s|capitalize }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  {% if status or host_id %}<a href="{{ url_for('admin.all_bookings') }}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+</form>
+
+<div class="section-card">
+  <div class="section-card-header">
+    <h2>{{ bookings.total }} booking{{ 's' if bookings.total != 1 }}</h2>
+  </div>
+  {% if bookings.items %}
+  <table class="admin-table">
+    <thead>
+      <tr><th>Customer</th><th>Host</th><th>Date & Time</th><th>Invoice</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for b in bookings.items %}
+      <tr>
+        <td>
+          <div style="font-weight:500;">{{ b.customer_name }}</div>
+          <div style="font-size:.73rem;color:#9ca3af;">{{ b.customer_email }}</div>
+        </td>
+        <td>
+          <a href="{{ url_for('admin.host_detail', host_id=b.host_id) }}"
+             style="color:#7c3aed;text-decoration:none;">{{ b.host.name }}</a>
+        </td>
+        <td style="white-space:nowrap;font-size:.83rem;">
+          {{ b.slot.start_time.strftime('%b %d, %Y %I:%M %p') }}
+        </td>
+        <td style="font-size:.8rem;">
+          {% if b.invoice %}
+            <span style="color:#059669;font-weight:600;">${{ '%.2f'|format(b.invoice.total|float) }}</span>
+            <div style="font-size:.7rem;color:#9ca3af;">{{ b.invoice.status }}</div>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if b.status == 'confirmed' %}<span class="pill pill-green">Confirmed</span>
+          {% elif b.status == 'cancelled' %}<span class="pill pill-red">Cancelled</span>
+          {% elif b.status == 'completed' %}<span class="pill pill-blue">Completed</span>
+          {% else %}<span class="pill pill-gray">{{ b.status }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if bookings.pages > 1 %}
+  <div style="display:flex;gap:.5rem;justify-content:center;padding:1rem;">
+    {% for p in bookings.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+        <a href="{{ url_for('admin.all_bookings', page=p, status=status, host_id=host_id) }}"
+           class="btn btn-sm {% if p == bookings.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+      {% else %}
+        <span style="padding:.25rem .5rem;color:#9ca3af;">…</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <p style="padding:2rem;text-align:center;color:#9ca3af;">No bookings found.</p>
+  {% endif %}
+</div>
+{% endblock %}

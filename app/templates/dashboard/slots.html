@@ -1,0 +1,212 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Availability{% endblock %}
+{% block page_title %}Manage Availability{% endblock %}
+
+{% block content %}
+<div class="dash-two-col">
+
+  <!-- ── Set Availability Form ────────────────────────────────────────── -->
+  <div class="dash-panel">
+    <div class="panel-header"><h2 class="panel-title">Set Availability</h2></div>
+    <p style="font-size:.82rem;color:#64748b;margin-bottom:16px;">
+      Pick a date, set your available window and slot duration — slots are generated automatically.
+    </p>
+
+    <form method="post" action="{{ url_for('dashboard.slots') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <!-- Date -->
+      <div class="form-group">
+        {{ form.date.label(class="form-label") }}
+        {{ form.date(class="form-input") }}
+        {% for e in form.date.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+
+      <!-- Time window -->
+      <div class="form-grid-2" style="gap:10px">
+        <div class="form-group">
+          <label class="form-label">From</label>
+          <input type="time" name="window_start" class="form-input"
+                 value="{{ form.window_start.data or '09:00' }}" required />
+          {% for e in form.window_start.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">To</label>
+          <input type="time" name="window_end" class="form-input"
+                 value="{{ form.window_end.data or '17:00' }}" required />
+          {% for e in form.window_end.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Slot duration -->
+      <div class="form-group">
+        {{ form.slot_duration.label(class="form-label") }}
+        {{ form.slot_duration(class="form-input") }}
+        <p style="font-size:.75rem;color:#94a3b8;margin-top:4px;">
+          Buffer between slots (from your settings): <strong>{{ current_user.buffer_minutes }} min</strong>
+        </p>
+      </div>
+
+      <!-- Slot preview grid -->
+      <div id="slotPreview" style="display:none;margin-bottom:16px;">
+        <p style="font-size:.75rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">
+          Preview — slots that will be created
+        </p>
+        <div id="previewGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        <p id="previewNote" style="font-size:.72rem;color:#64748b;margin-top:8px;"></p>
+      </div>
+
+      <!-- Recurring -->
+      <label class="checkbox-label mb-3">
+        {{ form.is_recurring(id="isRecurring") }}
+        <span>Repeat on multiple days</span>
+      </label>
+      <div id="recurringOptions" style="display:none">
+        <div class="form-group">
+          {{ form.recurrence_type.label(class="form-label") }}
+          {{ form.recurrence_type(class="form-input") }}
+        </div>
+        <div class="form-group">
+          {{ form.recurrence_end.label(class="form-label") }}
+          {{ form.recurrence_end(class="form-input") }}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full">Generate Slots</button>
+    </form>
+  </div>
+
+  <!-- ── Upcoming Slots grouped by date ──────────────────────────────── -->
+  <div class="dash-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Upcoming Slots</h2>
+      {% set ns = namespace(total=0) %}{% for _d in slots_by_date.values() %}{% set ns.total = ns.total + _d|length %}{% endfor %}{% set total = ns.total %}
+      <span class="badge badge-blue">{{ total }}</span>
+    </div>
+
+    {% if slots_by_date %}
+      {% for date, day_slots in slots_by_date.items() %}
+      <div style="margin-bottom:20px;">
+        <!-- Date header with clear-day button -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div style="font-size:.8rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;">
+            {{ date.strftime('%A, %B %d, %Y') }}
+          </div>
+          <form method="post" action="{{ url_for('dashboard.clear_day_slots') }}"
+                onsubmit="return confirm('Delete all non-booked slots on this day?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input type="hidden" name="date" value="{{ date.isoformat() }}"/>
+            <button type="submit" class="btn btn-ghost btn-sm" style="font-size:.72rem;color:#ef4444;">
+              Clear day
+            </button>
+          </form>
+        </div>
+
+        {% for slot in day_slots %}
+        <div class="slot-list-item" style="margin-bottom:6px;">
+          <div class="slot-list-info" style="flex:1">
+            <div class="slot-list-time" style="font-size:.88rem;font-weight:600;color:#f1f5f9;">
+              {{ slot.start_time.strftime('%I:%M %p') }} — {{ slot.end_time.strftime('%I:%M %p') }}
+            </div>
+            <div style="font-size:.74rem;color:#64748b;">{{ slot.duration_minutes }} min</div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge badge-{{ 'green' if slot.status == 'available' else 'blue' if slot.status == 'booked' else 'yellow' if slot.status == 'blocked' else 'gray' }}">
+              {{ slot.status }}
+            </span>
+
+            {% if slot.status != 'booked' %}
+              <!-- Block / Unblock -->
+              <form method="post" action="{{ url_for('dashboard.toggle_block_slot', slot_id=slot.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-ghost btn-sm" style="font-size:.72rem;">
+                  {{ 'Unblock' if slot.status == 'blocked' else 'Block' }}
+                </button>
+              </form>
+              <!-- Delete -->
+              <form method="post" action="{{ url_for('dashboard.delete_slot', slot_id=slot.id) }}"
+                    onsubmit="return confirm('Delete this slot?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-danger btn-sm" style="font-size:.72rem;">Delete</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-mini">No upcoming slots. Use the form to generate availability.</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('isRecurring').addEventListener('change', function () {
+  document.getElementById('recurringOptions').style.display = this.checked ? 'block' : 'none';
+});
+
+// Live slot time preview
+function fmt(totalMins) {
+  const h = Math.floor(totalMins / 60), m = totalMins % 60;
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return `${hh}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+
+function updatePreview() {
+  const fromVal = document.querySelector('[name="window_start"]').value;
+  const toVal   = document.querySelector('[name="window_end"]').value;
+  const durVal  = parseInt(document.querySelector('[name="slot_duration"]').value) || 0;
+  const buf     = {{ current_user.buffer_minutes | int }};
+  const preview = document.getElementById('slotPreview');
+  const grid    = document.getElementById('previewGrid');
+  const note    = document.getElementById('previewNote');
+
+  if (!fromVal || !toVal || !durVal) { preview.style.display = 'none'; return; }
+
+  const [sh, sm] = fromVal.split(':').map(Number);
+  const [eh, em] = toVal.split(':').map(Number);
+  const startMins = sh * 60 + sm, endMins = eh * 60 + em;
+  const step = durVal + buf;
+
+  if (endMins <= startMins) { preview.style.display = 'none'; return; }
+
+  // Build slot list
+  const slots = [];
+  let cur = startMins;
+  while (cur + durVal <= endMins) {
+    slots.push({ start: cur, end: cur + durVal });
+    cur += step;
+  }
+
+  grid.innerHTML = '';
+  if (slots.length === 0) {
+    preview.style.display = 'block';
+    note.textContent = 'Window is too short for the chosen duration.';
+    return;
+  }
+
+  slots.forEach(s => {
+    const chip = document.createElement('div');
+    chip.style.cssText = 'background:#1e3a5f;color:#93c5fd;border:1px solid #1e40af;border-radius:6px;padding:4px 10px;font-size:.76rem;font-weight:600;white-space:nowrap;';
+    chip.textContent = `${fmt(s.start)} – ${fmt(s.end)}`;
+    grid.appendChild(chip);
+  });
+
+  note.textContent = `${slots.length} slot${slots.length > 1 ? 's' : ''} × ${durVal} min` +
+    (buf > 0 ? ` · ${buf} min buffer between each` : '');
+  preview.style.display = 'block';
+}
+
+['window_start','window_end','slot_duration'].forEach(n => {
+  const el = document.querySelector(`[name="${n}"]`);
+  if (el) el.addEventListener('change', updatePreview);
+});
+updatePreview(); // run on load in case of form re-render after error
+</script>
+{% endblock %}

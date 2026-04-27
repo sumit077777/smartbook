@@ -1,0 +1,33 @@
+# Environment & secrets
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pyc
+venv/
+.venv/
+env/
+
+# Database
+instance/
+*.db
+*.sqlite3
+
+# Uploads & invoices (user data — not in git)
+app/static/uploads/
+app/static/invoices/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Reset Password{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Reset your password</h1>
+      <p>Enter your email and we'll send a reset link.</p>
+    </div>
+    <form method="post" class="auth-form" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-input", placeholder="you@example.com") }}
+        {% for e in form.email.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Send Reset Link</button>
+    </form>
+    <p class="auth-footer"><a href="{{ url_for('auth.login') }}" class="link">← Back to login</a></p>
+  </div>
+</div>
+{% endblock %}

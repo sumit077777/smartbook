@@ -1,0 +1,117 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-layout">
+  <form method="post" action="{{ url_for('dashboard.settings') }}" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+
+    <!-- Profile -->
+    <div class="dash-panel">
+      <h2 class="panel-title">Profile</h2>
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-input") }}
+          {% for e in form.name.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.timezone.label(class="form-label") }}
+          {{ form.timezone(class="form-input") }}
+        </div>
+      </div>
+      <div class="form-group">
+        {{ form.bio.label(class="form-label") }}
+        {{ form.bio(class="form-input form-textarea", rows=3, placeholder="Tell customers about yourself…") }}
+      </div>
+      <div class="form-group">
+        {{ form.logo.label(class="form-label") }}
+        {{ form.logo(class="form-input") }}
+        {% if current_user.logo_url %}
+          <img src="{{ current_user.logo_url }}" alt="Logo" style="height:40px;margin-top:8px;border-radius:6px"/>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Service -->
+    <div class="dash-panel">
+      <h2 class="panel-title">Service</h2>
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ form.service_name.label(class="form-label") }}
+          {{ form.service_name(class="form-input", placeholder="e.g. Business Coaching") }}
+        </div>
+        <div class="form-group">
+          {{ form.service_price.label(class="form-label") }}
+          {{ form.service_price(class="form-input") }}
+        </div>
+        <div class="form-group">
+          {{ form.service_duration.label(class="form-label") }}
+          {{ form.service_duration(class="form-input") }}
+        </div>
+        <div class="form-group">
+          {{ form.max_bookings_per_day.label(class="form-label") }}
+          {{ form.max_bookings_per_day(class="form-input") }}
+        </div>
+        <div class="form-group">
+          {{ form.buffer_minutes.label(class="form-label") }}
+          {{ form.buffer_minutes(class="form-input") }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Branding -->
+    <div class="dash-panel">
+      <h2 class="panel-title">Branding & Invoicing</h2>
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ form.brand_color.label(class="form-label") }}
+          <div class="color-input-row">
+            <input type="color" id="colorPicker" value="{{ current_user.brand_color or '#3B82F6' }}"
+              oninput="document.getElementById('brandColorInput').value = this.value"/>
+            {{ form.brand_color(class="form-input", id="brandColorInput") }}
+          </div>
+        </div>
+        <div class="form-group">
+          {{ form.invoice_prefix.label(class="form-label") }}
+          {{ form.invoice_prefix(class="form-input", placeholder="INV") }}
+        </div>
+      </div>
+      <div class="form-group">
+        {{ form.email_footer.label(class="form-label") }}
+        {{ form.email_footer(class="form-input form-textarea", rows=2, placeholder="Thank you for your business!") }}
+      </div>
+    </div>
+
+    <!-- Zoom -->
+    <div class="dash-panel">
+      <h2 class="panel-title">Zoom Integration</h2>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="badge badge-green">Active</span>
+        <span class="text-sm text-muted">Zoom meetings are created automatically via Server-to-Server OAuth.</span>
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="dash-panel">
+      <h2 class="panel-title">Change Password</h2>
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ form.new_password.label(class="form-label") }}
+          {{ form.new_password(class="form-input", placeholder="Leave blank to keep current") }}
+          {% for e in form.new_password.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.confirm_password.label(class="form-label") }}
+          {{ form.confirm_password(class="form-input") }}
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <button type="submit" class="btn btn-primary btn-lg">Save Settings</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block page_title %}Booking Detail{% endblock %}
+
+{% block content %}
+<div class="dash-two-col">
+  <div class="dash-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Booking #{{ booking.id }}</h2>
+      <span class="badge badge-{{ 'green' if booking.status == 'confirmed' else 'red' if booking.status == 'cancelled' else 'blue' }}">
+        {{ booking.status.title() }}
+      </span>
+    </div>
+
+    <dl class="detail-list">
+      <dt>Customer</dt><dd>{{ booking.customer_name }}</dd>
+      <dt>Email</dt><dd>{{ booking.customer_email }}</dd>
+      {% if booking.customer_phone %}<dt>Phone</dt><dd>{{ booking.customer_phone }}</dd>{% endif %}
+      <dt>Date & Time</dt><dd>{{ booking.slot.start_time.strftime('%A, %B %d, %Y at %I:%M %p') }} UTC</dd>
+      <dt>Duration</dt><dd>{{ booking.slot.duration_minutes }} minutes</dd>
+      <dt>Zoom</dt>
+      <dd>
+        {% if booking.zoom_link %}
+          <a href="{{ booking.zoom_link }}" target="_blank" class="link">Join Meeting →</a>
+        {% else %}
+          <span style="color:#94a3b8;">Link pending — being created in background</span>
+        {% endif %}
+      </dd>
+      {% if booking.notes %}
+      <dt>Notes</dt><dd>{{ booking.notes }}</dd>
+      {% endif %}
+      <dt>Created</dt><dd>{{ booking.created_at.strftime('%b %d, %Y %I:%M %p') }}</dd>
+    </dl>
+
+    {% if booking.status == 'confirmed' %}
+    <div class="panel-actions">
+      {% if booking.zoom_link %}
+      <form method="post" action="{{ url_for('dashboard.send_meeting_link', booking_id=booking.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-primary btn-sm">Send Meeting Link</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('dashboard.create_zoom_for_booking', booking_id=booking.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-outline btn-sm">Retry Zoom</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('dashboard.cancel_booking', booking_id=booking.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <input type="hidden" name="reason" value="Cancelled by host"/>
+        <button type="submit" class="btn btn-danger" onclick="return confirm('Cancel this booking?')">Cancel Booking</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if booking.invoice %}
+  <div class="dash-panel">
+    <div class="panel-header"><h2 class="panel-title">Invoice</h2></div>
+    <dl class="detail-list">
+      <dt>Invoice #</dt><dd>{{ booking.invoice.invoice_number }}</dd>
+      <dt>Amount</dt><dd>${{ '%.2f'|format(booking.invoice.amount|float) }}</dd>
+      {% if booking.invoice.tax_amount|float > 0 %}
+      <dt>Tax</dt><dd>${{ '%.2f'|format(booking.invoice.tax_amount|float) }}</dd>
+      {% endif %}
+      <dt>Total</dt><dd><strong>${{ '%.2f'|format(booking.invoice.total|float) }}</strong></dd>
+      <dt>Status</dt>
+      <dd><span class="badge badge-{{ 'green' if booking.invoice.status == 'paid' else 'yellow' }}">{{ booking.invoice.status }}</span></dd>
+    </dl>
+    <div class="panel-actions">
+      {% if booking.invoice.pdf_path %}
+      <a href="{{ url_for('dashboard.download_invoice', invoice_id=booking.invoice.id) }}" class="btn btn-outline btn-sm">Download PDF</a>
+      {% endif %}
+      {% if booking.invoice.status != 'paid' %}
+      <form method="post" action="{{ url_for('dashboard.mark_invoice_paid', invoice_id=booking.invoice.id) }}" style="display:inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-primary btn-sm">Mark Paid</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<a href="{{ url_for('dashboard.bookings') }}" class="btn btn-ghost mt-4">← Back to Bookings</a>
+{% endblock %}

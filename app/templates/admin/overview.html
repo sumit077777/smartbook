@@ -1,0 +1,116 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Admin Overview{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.create_host') }}" class="btn btn-primary btn-sm">+ New Host</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Stat cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.5rem;">
+
+  <div class="stat-card">
+    <div class="stat-value">{{ total_hosts }}</div>
+    <div class="stat-label">Total Hosts</div>
+    <div style="font-size:.75rem;color:#6b7280;margin-top:.4rem;">{{ active_hosts }} active</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-value">{{ total_bookings }}</div>
+    <div class="stat-label">Total Bookings</div>
+    <div style="font-size:.75rem;margin-top:.4rem;">
+      <span class="stat-up">{{ confirmed_bookings }} confirmed</span>
+      &nbsp;·&nbsp;
+      <span style="color:#9ca3af;">{{ cancelled_bookings }} cancelled</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-value stat-up">${{ '%.2f'|format(total_revenue|float) }}</div>
+    <div class="stat-label">Revenue Collected</div>
+    <div style="font-size:.75rem;color:#6b7280;margin-top:.4rem;">from paid invoices</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-value stat-warn">${{ '%.2f'|format(pending_revenue|float) }}</div>
+    <div class="stat-label">Pending Revenue</div>
+    <div style="font-size:.75rem;color:#6b7280;margin-top:.4rem;">generated / sent invoices</div>
+  </div>
+
+</div>
+
+<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:1.25rem;align-items:start;">
+
+  <!-- Recent bookings -->
+  <div class="section-card">
+    <div class="section-card-header">
+      <h2>Recent Bookings</h2>
+      <a href="{{ url_for('admin.all_bookings') }}" style="font-size:.8rem;color:#7c3aed;">View all →</a>
+    </div>
+    {% if recent_bookings %}
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Customer</th><th>Host</th><th>Date</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bookings %}
+        <tr>
+          <td>
+            <div style="font-weight:500;">{{ b.customer_name }}</div>
+            <div style="font-size:.75rem;color:#9ca3af;">{{ b.customer_email }}</div>
+          </td>
+          <td>{{ b.host.name }}</td>
+          <td style="white-space:nowrap;">{{ b.slot.start_time.strftime('%b %d, %Y') }}</td>
+          <td>
+            {% if b.status == 'confirmed' %}<span class="pill pill-green">Confirmed</span>
+            {% elif b.status == 'cancelled' %}<span class="pill pill-red">Cancelled</span>
+            {% elif b.status == 'completed' %}<span class="pill pill-blue">Completed</span>
+            {% else %}<span class="pill pill-gray">{{ b.status }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="padding:1.5rem;color:#9ca3af;text-align:center;">No bookings yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Top hosts -->
+  <div class="section-card">
+    <div class="section-card-header">
+      <h2>Top Hosts</h2>
+      <a href="{{ url_for('admin.hosts') }}" style="font-size:.8rem;color:#7c3aed;">All hosts →</a>
+    </div>
+    {% if top_hosts %}
+    <table class="admin-table">
+      <thead><tr><th>Host</th><th style="text-align:right;">Bookings</th></tr></thead>
+      <tbody>
+        {% for host, count in top_hosts %}
+        <tr>
+          <td>
+            <a href="{{ url_for('admin.host_detail', host_id=host.id) }}"
+               style="font-weight:500;color:#7c3aed;text-decoration:none;">{{ host.name }}</a>
+            <div style="font-size:.73rem;color:#9ca3af;">{{ host.service_name or '—' }}</div>
+          </td>
+          <td style="text-align:right;font-weight:600;">{{ count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="padding:1.5rem;color:#9ca3af;text-align:center;">No hosts yet.</p>
+    {% endif %}
+    <div style="padding:.75rem 1.25rem;border-top:1px solid #f3f4f6;">
+      <a href="{{ url_for('admin.create_host') }}" class="btn btn-primary btn-sm" style="width:100%;">
+        + Add New Host
+      </a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
